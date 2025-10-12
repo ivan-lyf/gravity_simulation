@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(gravity_simulation LANGUAGES CXX)
+project(gravity_simulation VERSION 0.1.0 LANGUAGES CXX)  # add VERSION
 
 if(NOT CMAKE_CONFIGURATION_TYPES AND NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Debug CACHE STRING "" FORCE)
@@ -17,6 +17,8 @@ enable_testing()
 qt_add_library(GravitySandboxCore STATIC
     src/BodiesModel.cpp
     src/Simulation.cpp
+    include/BodiesModel.h
+    include/Simulation.h
 )
 
 target_include_directories(GravitySandboxCore
@@ -63,4 +65,12 @@ install(TARGETS GravitySandboxApp
 
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     add_subdirectory(tests)
+endif()
+
+if(APPLE AND PROJECT_VERSION)
+  set_target_properties(GravitySandboxApp PROPERTIES
+    MACOSX_BUNDLE_BUNDLE_VERSION         ${PROJECT_VERSION}
+    MACOSX_BUNDLE_SHORT_VERSION_STRING   ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
+    MACOSX_BUNDLE TRUE
+  )
 endif()

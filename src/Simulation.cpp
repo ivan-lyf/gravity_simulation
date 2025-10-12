@@ -427,7 +427,6 @@ bool Simulation::quickSave()
 
     QJsonArray bodiesArray;
     const auto bodies = m_bodiesModel.bodies();
-    bodiesArray.reserve(bodies.size());
     for (const Body &body : bodies) {
         bodiesArray.append(serializeBody(body));
     }
@@ -564,8 +563,8 @@ void Simulation::stepIntegration(double stepDt, bool recordTrail)
     for (int i = 0; i < accelerations.size(); ++i) {
         auto &acc = accelerations[i];
         const double length = acc.length();
-        if (length > MaxAcceleration && acc.normalize()) {
-            acc *= MaxAcceleration;
+        if (length > MaxAcceleration) {
+            acc *= MaxAcceleration / length;
             accelClamped = true;
         }
     }
@@ -579,8 +578,8 @@ void Simulation::stepIntegration(double stepDt, bool recordTrail)
 
         body.vel += accelerations[i] * stepDt;
         const double speed = body.vel.length();
-        if (speed > MaxSpeed && body.vel.normalize()) {
-            body.vel *= MaxSpeed;
+        if (speed > MaxSpeed) {
+            body.vel *= MaxSpeed / speed;
             speedClamped = true;
         }
 

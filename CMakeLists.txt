@@ -1,14 +1,18 @@
 cmake_minimum_required(VERSION 3.16)
+project(gravity_simulation LANGUAGES CXX)
 
-project(GravitySandbox VERSION 0.1 LANGUAGES CXX)
+if(NOT CMAKE_CONFIGURATION_TYPES AND NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Debug CACHE STRING "" FORCE)
+endif()
 
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Quick)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Quick Test)
 
 qt_standard_project_setup(REQUIRES 6.8)
 
 include(CTest)
+enable_testing()
 
 qt_add_library(GravitySandboxCore STATIC
     src/BodiesModel.cpp
@@ -57,6 +61,6 @@ install(TARGETS GravitySandboxApp
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
 
-if(BUILD_TESTING)
+if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     add_subdirectory(tests)
 endif()

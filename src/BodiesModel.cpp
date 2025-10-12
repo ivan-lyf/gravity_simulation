@@ -85,11 +85,17 @@ Body BodiesModel::bodyAt(int index) const
     return m_bodies.at(index);
 }
 
+int BodiesModel::count() const
+{
+    return m_bodies.size();
+}
+
 void BodiesModel::setBodies(const QVector<Body> &bodies)
 {
     beginResetModel();
     m_bodies = bodies;
     endResetModel();
+    emit countChanged();
 }
 
 void BodiesModel::setBody(int index, const Body &body)
@@ -108,6 +114,7 @@ void BodiesModel::appendBody(const Body &body)
     beginInsertRows(QModelIndex(), index, index);
     m_bodies.append(body);
     endInsertRows();
+    emit countChanged();
 }
 
 void BodiesModel::removeBody(int index)
@@ -118,6 +125,7 @@ void BodiesModel::removeBody(int index)
     beginRemoveRows(QModelIndex(), index, index);
     m_bodies.removeAt(index);
     endRemoveRows();
+    emit countChanged();
 }
 
 void BodiesModel::clear()
@@ -128,6 +136,7 @@ void BodiesModel::clear()
     beginResetModel();
     m_bodies.clear();
     endResetModel();
+    emit countChanged();
 }
 
 QVariantMap BodiesModel::get(int index) const
@@ -142,7 +151,7 @@ QVariantMap BodiesModel::get(int index) const
     result.insert(QStringLiteral("pos"), QVariant::fromValue(QPointF(body.pos.x(), body.pos.y())));
     result.insert(QStringLiteral("vel"), QVariant::fromValue(QPointF(body.vel.x(), body.vel.y())));
     result.insert(QStringLiteral("radius"), body.radius);
-    result.insert(QStringLiteral("color"), body.color);
+    result.insert(QStringLiteral("color"), body.color.name(QColor::HexRgb));
     result.insert(QStringLiteral("trail"), toVariantTrail(body.trail));
     result.insert(QStringLiteral("alive"), body.alive);
     return result;

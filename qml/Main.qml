@@ -1,24 +1,21 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import QtQuick.Dialogs
 import GravitySandbox 1.0
 
-Window {
-    id: root
-    width: 1280
-    height: 720
-    visible: true
-    title: qsTr("GravitySandbox")
-    color: "#0b0c16"
+    Window {
+        id: root
+        width: 1280
+        height: 720
+        visible: true
+        title: qsTr("GravitySandbox")
+        color: "#0b0c16"
 
-    Component.onCompleted: {
-        if (simulation.pixelsPerMeter <= 0) {
-            simulation.pixelsPerMeter = 1.0
+        Component.onCompleted: {
+            if (simulation.pixelsPerMeter <= 0) {
+                simulation.pixelsPerMeter = 1.0
+            }
         }
-    }
-
-    focus: true
 
     ToolBar {
         id: toolbar
@@ -76,7 +73,7 @@ Window {
                 onClicked: {
                     simulation.reset()
                     worldView.pan = Qt.point(0, 0)
-                    worldView.zoom = 1.5
+                    worldView.zoom = 1.0
                 }
             }
 
@@ -193,6 +190,7 @@ Window {
 
         Connections {
             target: simulation
+            ignoreUnknownSignals: true
             function onGChanged() {
                 gField.text = Number(simulation.G).toFixed(3)
             }
@@ -215,8 +213,9 @@ Window {
         id: worldView
         anchors.fill: parent
         anchors.topMargin: toolbar.height
+        focus: true
 
-        property real zoom: 1.5
+        property real zoom: 1.0
         property real minZoom: 0.05
         property real maxZoom: 25.0
         property point pan: Qt.point(0, 0)
@@ -229,6 +228,7 @@ Window {
         property bool addPlanetDragging: false
         property point addPlanetStartWorld: Qt.point(0, 0)
         property point addPlanetCurrentWorld: Qt.point(0, 0)
+        property real maxLaunchSpeed: 800
 
         function qPoint(p) {
             return Qt.point(p.x !== undefined ? p.x : 0, p.y !== undefined ? p.y : 0)
@@ -293,10 +293,16 @@ Window {
         function computeDragVelocity(startWorld, endWorld) {
             var delta = Qt.point(endWorld.x - startWorld.x, endWorld.y - startWorld.y)
             var dtSeconds = simulation.dt * simulation.timeScale
-            if (dtSeconds <= 1e-6) {
-                dtSeconds = simulation.dt > 0 ? simulation.dt : 1.0
+            var scaling = Math.max(dtSeconds, 1e-6) * 120.0
+            var vx = delta.x / scaling
+            var vy = delta.y / scaling
+            var magnitude = Math.hypot(vx, vy)
+            if (magnitude > maxLaunchSpeed) {
+                var factor = maxLaunchSpeed / magnitude
+                vx *= factor
+                vy *= factor
             }
-            return Qt.point(delta.x / dtSeconds, delta.y / dtSeconds)
+            return Qt.point(vx, vy)
         }
 
         function drawGrid(ctx) {
@@ -349,7 +355,6 @@ Window {
             ctx.save()
             ctx.lineCap = "round"
             ctx.lineJoin = "round"
-            ctx.globalAlpha = 0.8
 
             for (var i = 0; i < bodyCount; ++i) {
                 var body = bodiesModel.get(i)
@@ -365,7 +370,11 @@ Window {
                     ctx.lineTo(point.x, point.y)
                 }
                 ctx.strokeStyle = body.color
-                ctx.lineWidth = 2
+                ctx.globalAlpha = 0.35
+                ctx.lineWidth = 5
+                ctx.stroke()
+                ctx.globalAlpha = 0.9
+                ctx.lineWidth = 2.2
                 ctx.stroke()
             }
 
@@ -375,7 +384,6 @@ Window {
         function drawBodies(ctx) {
             ctx.save()
             ctx.lineWidth = 2
-            ctx.globalAlpha = 1.0
 
             var highlight = hoveredIndex >= 0 ? hoveredIndex : selectedIndex
 
@@ -389,11 +397,16 @@ Window {
 
                 ctx.beginPath()
                 ctx.fillStyle = body.color
-                ctx.strokeStyle = i === highlight ? "#f0f9ff" : "#0d0f1c"
-                ctx.globalAlpha = 0.85
+                ctx.globalAlpha = 0.9
                 ctx.arc(screenPos.x, screenPos.y, radiusPixels, 0, Math.PI * 2)
                 ctx.fill()
+                ctx.globalAlpha = 0.45
+                ctx.lineWidth = Math.max(3, radiusPixels * 0.6)
+                ctx.strokeStyle = body.color
+                ctx.stroke()
                 ctx.globalAlpha = 1.0
+                ctx.lineWidth = 2
+                ctx.strokeStyle = i === highlight ? "#fefefe" : "#10121f"
                 ctx.stroke()
             }
 
@@ -417,7 +430,7 @@ Window {
 
             var base = worldToScreen(body.pos)
             var direction = Qt.point(vx / speed, vy / speed)
-            var arrowPixels = Math.min(160, Math.max(24, speed * scale * 0.25))
+            var arrowPixels = Math.min(100, Math.max(12, speed * scale * 0.08))
 
             var tip = Qt.point(base.x + direction.x * arrowPixels,
                                base.y - direction.y * arrowPixels)
@@ -425,14 +438,29 @@ Window {
             var headLength = 10
 
             ctx.save()
-            ctx.strokeStyle = "#f6ff8b"
-            ctx.fillStyle = "#f6ff8b"
-            ctx.lineWidth = 2
+            ctx.strokeStyle = body.color
+            ctx.fillStyle = body.color
+            ctx.globalAlpha = 0.4
+            ctx.lineWidth = 6
             ctx.beginPath()
             ctx.moveTo(base.x, base.y)
             ctx.lineTo(tip.x, tip.y)
             ctx.stroke()
 
+            ctx.beginPath()
+            ctx.moveTo(tip.x, tip.y)
+            ctx.lineTo(tip.x - headLength * Math.cos(angle - Math.PI / 6),
+                       tip.y - headLength * Math.sin(angle - Math.PI / 6))
+            ctx.lineTo(tip.x - headLength * Math.cos(angle + Math.PI / 6),
+                       tip.y - headLength * Math.sin(angle + Math.PI / 6))
+            ctx.closePath()
+            ctx.fill()
+            ctx.globalAlpha = 1.0
+            ctx.lineWidth = 2
+            ctx.beginPath()
+            ctx.moveTo(base.x, base.y)
+            ctx.lineTo(tip.x, tip.y)
+            ctx.stroke()
             ctx.beginPath()
             ctx.moveTo(tip.x, tip.y)
             ctx.lineTo(tip.x - headLength * Math.cos(angle - Math.PI / 6),
@@ -477,7 +505,6 @@ Window {
                        currentScreen.y - headLength * Math.sin(arrowAngle + Math.PI / 6))
             ctx.closePath()
             ctx.fill()
-
             ctx.restore()
         }
 
@@ -498,16 +525,14 @@ Window {
                 ctx.fillRect(0, 0, width, height)
                 ctx.restore()
 
-                drawGrid(ctx)
-                drawTrails(ctx)
-                drawAddToolPreview(ctx)
-                drawBodies(ctx)
-                drawVelocityArrow(ctx)
-
-                requestAnimationFrame()
+                worldView.drawGrid(ctx)
+                worldView.drawTrails(ctx)
+                worldView.drawAddToolPreview(ctx)
+                worldView.drawBodies(ctx)
+                worldView.drawVelocityArrow(ctx)
             }
 
-            Component.onCompleted: requestAnimationFrame()
+            Component.onCompleted: worldCanvas.requestPaint()
         }
 
         DragHandler {
@@ -530,14 +555,26 @@ Window {
             id: wheelHandler
             target: null
             enabled: true
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
             onWheel: (event) => {
-                var factor = Math.pow(1.0015, event.angleDelta.y)
-                var newZoom = clampZoom(worldView.zoom * factor)
+                var delta = event.angleDelta.y
+                if (!delta && event.pixelDelta)
+                    delta = event.pixelDelta.y * 0.5
+                if (!delta)
+                    delta = event.angleDelta.x
+                if (!delta && event.pixelDelta)
+                    delta = event.pixelDelta.x * 0.5
+                if (!delta)
+                    return
+
+                var step = delta / 120.0
+                var factor = Math.pow(1.2, step)
+                var newZoom = worldView.clampZoom(worldView.zoom * factor)
                 if (Math.abs(newZoom - worldView.zoom) < 1e-4)
                     return
 
                 var cursor = event.position
-                var before = screenToWorld(cursor)
+                var before = worldView.screenToWorld(cursor)
                 worldView.zoom = newZoom
                 var afterScreen = worldView.worldToScreen(before)
                 worldView.pan = Qt.point(worldView.pan.x + cursor.x - afterScreen.x,
@@ -547,13 +584,46 @@ Window {
             }
         }
 
+        PinchHandler {
+            id: pinchHandler
+            target: null
+            enabled: true
+            acceptedDevices: PointerDevice.TouchPad | PointerDevice.TouchScreen
+            maximumScale: worldView.maxZoom / worldView.minZoom
+            minimumScale: worldView.minZoom / worldView.maxZoom
+            property real startZoom: worldView.zoom
+            property point anchorWorld: Qt.point(0, 0)
+
+            onActiveChanged: {
+                if (active) {
+                    startZoom = worldView.zoom
+                    anchorWorld = worldView.screenToWorld(centroid.position)
+                } else {
+                    startZoom = worldView.zoom
+                }
+            }
+
+            onScaleChanged: {
+                var desiredZoom = worldView.clampZoom(startZoom * scale)
+                if (Math.abs(desiredZoom - worldView.zoom) < 1e-4)
+                    return
+
+                var center = centroid.position
+                worldView.zoom = desiredZoom
+                var afterScreen = worldView.worldToScreen(anchorWorld)
+                worldView.pan = Qt.point(worldView.pan.x + center.x - afterScreen.x,
+                                         worldView.pan.y + center.y - afterScreen.y)
+                worldCanvas.requestPaint()
+            }
+        }
+
         HoverHandler {
             id: hoverHandler
             target: null
             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
             enabled: !worldView.addPlanetMode
             onPointChanged: {
-                worldView.hoveredIndex = bodyAtPoint(point.position)
+                worldView.hoveredIndex = worldView.bodyAtPoint(point.position)
                 worldCanvas.requestPaint()
             }
             onActiveChanged: {
@@ -570,7 +640,7 @@ Window {
             acceptedButtons: Qt.LeftButton
             enabled: !worldView.addPlanetMode
             onTapped: {
-                var index = bodyAtPoint(point.position)
+                var index = worldView.bodyAtPoint(point.position)
                 worldView.selectedIndex = index
                 simulation.selectBody(index)
                 worldCanvas.requestPaint()
@@ -642,12 +712,6 @@ Window {
         onAddPlanetModeChanged: worldCanvas.requestPaint()
     }
 
-    ColorDialog {
-        id: colorDialog
-        title: qsTr("Select Color")
-        onAccepted: addPlanetDialog.selectedColor = color
-    }
-
     Dialog {
         id: addPlanetDialog
         modal: true
@@ -656,7 +720,15 @@ Window {
         standardButtons: Dialog.Ok | Dialog.Cancel
         property point spawnWorld: Qt.point(0, 0)
         property point initialVelocity: Qt.point(0, 0)
-        property color selectedColor: "#7fc8ff"
+        property var palette: [
+            { label: qsTr("Blue"), value: Qt.rgba(64 / 255, 223 / 255, 1.0, 1.0) },
+            { label: qsTr("Red"), value: Qt.rgba(1.0, 77 / 255, 122 / 255, 1.0) },
+            { label: qsTr("Yellow"), value: Qt.rgba(1.0, 232 / 255, 102 / 255, 1.0) },
+            { label: qsTr("Green"), value: Qt.rgba(117 / 255, 1.0, 139 / 255, 1.0) },
+            { label: qsTr("Orange"), value: Qt.rgba(1.0, 141 / 255, 59 / 255, 1.0) }
+        ]
+        property color selectedColor: palette[0].value
+        property int radiusPreviewPx: 0
 
         contentItem: Column {
             spacing: 10
@@ -709,6 +781,7 @@ Window {
                     to: 500
                     value: 8
                     editable: true
+                    onValueChanged: addPlanetDialog.updateRadiusPreview()
                 }
             }
 
@@ -718,30 +791,127 @@ Window {
                     text: qsTr("Color")
                     color: "#dfe4ff"
                 }
-                Rectangle {
-                    width: 32
-                    height: 20
-                    radius: 3
-                    border.width: 1
-                    border.color: "#2a2f48"
-                    color: addPlanetDialog.selectedColor
-                }
-                Button {
-                    text: qsTr("Pick")
-                    onClicked: {
-                        colorDialog.selectedColor = addPlanetDialog.selectedColor
-                        colorDialog.open()
+                Row {
+                    spacing: 6
+                    Repeater {
+                        model: addPlanetDialog.palette
+                        delegate: Item {
+                            width: 36
+                            height: 36
+                            property bool selected: Qt.colorEqual(addPlanetDialog.selectedColor, modelData.value)
+
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: 30
+                                height: 30
+                                radius: 15
+                                color: "transparent"
+                                border.width: selected ? 2 : 0
+                                border.color: "#ffffff"
+                            }
+
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: 22
+                                height: 22
+                                radius: 11
+                                color: modelData.value
+                                border.width: 1
+                                border.color: "#2a2f48"
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                onClicked: addPlanetDialog.selectedColor = modelData.value
+                                hoverEnabled: true
+                            }
+                        }
+                    }
+                    Label {
+                        id: radiusPreviewLabel
+                        text: qsTr("≈ %1 px").arg(addPlanetDialog.radiusPreviewPx)
+                        color: "#aeb4d6"
                     }
                 }
             }
         }
 
+        function currentRadiusInput()
+        {
+            if (radiusSpin.editable && radiusSpin.contentItem && radiusSpin.contentItem.text !== undefined) {
+                var candidate = Number(radiusSpin.contentItem.text)
+                if (!isNaN(candidate)) {
+                    return candidate
+                }
+            }
+            return radiusSpin.value
+        }
+
+        function updateRadiusPreview()
+        {
+            radiusPreviewPx = Math.round(currentRadiusInput() * worldView.scale)
+        }
+
+        onVisibleChanged: {
+            if (visible) {
+                updateRadiusPreview()
+            }
+        }
+
+        Component.onCompleted: updateRadiusPreview()
+
+        Connections {
+            target: worldView
+            ignoreUnknownSignals: true
+            function onZoomChanged() { addPlanetDialog.updateRadiusPreview() }
+            function onScaleChanged() { addPlanetDialog.updateRadiusPreview() }
+            function onPixelsPerMeterChanged() { addPlanetDialog.updateRadiusPreview() }
+        }
+
+        Connections {
+            target: simulation
+            ignoreUnknownSignals: true
+            function onPixelsPerMeterChanged() { addPlanetDialog.updateRadiusPreview() }
+        }
+
+        Connections {
+            target: radiusSpin
+            function onValueChanged() { addPlanetDialog.updateRadiusPreview() }
+        }
+
+        Connections {
+            target: radiusSpin.contentItem
+            ignoreUnknownSignals: true
+            function onTextChanged() { addPlanetDialog.updateRadiusPreview() }
+            function onTextEdited() { addPlanetDialog.updateRadiusPreview() }
+            function onEditingFinished() { addPlanetDialog.updateRadiusPreview() }
+        }
+
         onAccepted: {
+            function effectiveSpinValue(spin) {
+                var value = spin.value
+                if (spin.editable && spin.contentItem && spin.contentItem.text !== undefined) {
+                    var candidate = Number(spin.contentItem.text)
+                    if (!isNaN(candidate)) {
+                        if (spin.from !== undefined)
+                            candidate = Math.max(spin.from, candidate)
+                        if (spin.to !== undefined)
+                            candidate = Math.min(spin.to, candidate)
+                        value = candidate
+                        spin.value = value
+                    }
+                }
+                return value
+            }
+
+            var massValue = effectiveSpinValue(massSpin)
+            var radiusValue = effectiveSpinValue(radiusSpin)
+
             var index = simulation.addBodyParameters(
-                        massSpin.value,
+                        massValue,
                         addPlanetDialog.spawnWorld,
                         addPlanetDialog.initialVelocity,
-                        radiusSpin.value,
+                        radiusValue,
                         addPlanetDialog.selectedColor)
             simulation.selectBody(index)
             worldView.selectedIndex = index

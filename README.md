@@ -2,20 +2,46 @@
 
 GravitySandbox is a Qt Quick (C++/QML) prototype for experimenting with 2D gravitational simulations. Bodies are integrated with a symplectic Euler solver, trails illustrate recent motion, and a canvas-based scene provides interactive tooling for orbit setup.
 
-## Build & Run
+## Build & Run (macOS)
 
-1. Ensure Qt 6.8+ (with Qt Quick) and CMake are installed and on your `PATH`.
-2. Configure and build:
-   ```bash
-   cmake -S . -B build
-   cmake --build build
-   ```
-3. Run the application:
-   ```bash
-   ./build/GravitySandboxApp
-   ```
+### 1. Install prerequisites
 
-Automated tests (Qt Test) live in `tests/` and can be executed with:
+- **Qt 6.8+ (with Qt Quick)** – download the Qt Online Installer from [qt.io/download](https://www.qt.io/download) and, during installation, select *Qt 6.8 → macOS → Qt Quick*.  
+  After installation, note the Qt directory (for example `/Users/you/Qt/6.8.0/macos`).
+- **CMake 3.16+** – install via Homebrew (`brew install cmake`) or download from [cmake.org/download](https://cmake.org/download).
+
+Verify both tools are available:
+
+```bash
+cmake --version
+/Users/you/Qt/6.8.0/macos/bin/qmake --version
+```
+
+### 2. Configure and build
+
+Qt provides a `cmake` wrapper in its `bin` directory, but calling the system CMake works as long as you tell it where Qt lives:
+
+```bash
+cmake -S . -B build -DCMAKE_PREFIX_PATH=/Users/you/Qt/6.8.0/macos
+cmake --build build
+```
+
+Replace `/Users/you/Qt/6.8.0/macos` with the path printed during the prerequisite check.
+
+### 3. Launch the app
+
+- **From Terminal (shows console logs):**
+  ```bash
+  ./build/GravitySandboxApp.app/Contents/MacOS/GravitySandboxApp
+  ```
+- **From Finder (double-click friendly):**
+  1. Open the project folder in Finder.
+  2. Navigate to `build/GravitySandboxApp.app`.
+  3. Double-click `GravitySandboxApp` to launch the windowed application.
+
+If you see a warning about the app being from an unidentified developer, right‑click the `.app`, choose *Open*, and confirm the prompt once—macOS will remember the choice afterward.
+
+### 4. Optional: run automated tests
 
 ```bash
 ctest --test-dir build
@@ -75,4 +101,3 @@ Merge operations log their mass pairings and momentum deltas to the console. The
 - The integrator clamps extreme accelerations and velocities, emitting warnings when they occur.
 - Trail buffers are decimated and capped to avoid excessive allocations.
 - Canvas rendering comfortably handles ~100 bodies at 60 FPS on a typical desktop GPU; reduce trail detail or time scale on slower machines.
-

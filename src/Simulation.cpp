@@ -195,6 +195,7 @@ void Simulation::addBody(const Body &body)
     newBody.alive = true;
     if (m_trailsEnabled && m_params.trailMaxPoints > 0) {
         newBody.trail.reserve(m_params.trailMaxPoints);
+        newBody.trail.append(QPointF(newBody.pos.x(), newBody.pos.y()));
     }
     m_bodiesModel.appendBody(newBody);
     markEnergyDirty();
@@ -639,7 +640,15 @@ void Simulation::rebuildTrail(Body &body, bool recordTrail) const
         return;
     }
 
-    body.trail.append(QPointF(body.pos.x(), body.pos.y()));
+    const QPointF point(body.pos.x(), body.pos.y());
+    if (!body.trail.isEmpty()) {
+        const QPointF &last = body.trail.constLast();
+        if (qFuzzyCompare(last.x(), point.x()) && qFuzzyCompare(last.y(), point.y())) {
+            return;
+        }
+    }
+
+    body.trail.append(point);
     enforceTrailLimit(body);
 }
 
@@ -770,17 +779,8 @@ void Simulation::enforceTrailLimit(Body &body) const
     }
 
     const int maxPoints = m_params.trailMaxPoints;
-    if (body.trail.size() <= maxPoints) {
-        return;
-    }
-
-    while (body.trail.size() > maxPoints) {
-        for (int i = 1; i < body.trail.size() && body.trail.size() > maxPoints; ++i) {
-            body.trail.remove(i);
-        }
-        if (body.trail.size() > maxPoints) {
-            body.trail.remove(0, body.trail.size() - maxPoints);
-        }
+    if (body.trail.size() > maxPoints) {
+        body.trail.remove(0, body.trail.size() - maxPoints);
     }
 }
 

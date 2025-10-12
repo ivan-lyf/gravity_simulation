@@ -7,6 +7,7 @@
 
 class BodiesModel : public QAbstractListModel {
     Q_OBJECT
+    Q_PROPERTY(int count READ count NOTIFY countChanged)
 
 public:
     enum BodyRoles {
@@ -27,6 +28,7 @@ public:
 
     const QVector<Body> &bodies() const;
     Body bodyAt(int index) const;
+    int count() const;
 
     void setBodies(const QVector<Body> &bodies);
     void setBody(int index, const Body &body);
@@ -35,6 +37,9 @@ public:
     void clear();
 
     Q_INVOKABLE QVariantMap get(int index) const;
+
+signals:
+    void countChanged();
 
 private:
     QVector<Body> m_bodies;

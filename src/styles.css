@@ -1,0 +1,395 @@
+/* Design tokens. No dark mode, no glass, no radius, no shadow. */
+:root {
+  --paper: #f4f2ec;
+  --ink: #14130f;
+  --ink-muted: #5c584f;
+  --ink-label: #737069;
+  --line-soft: #a5a196;
+  --line-tick: #b6b2a6;
+  --rule: #c8c5bb;
+  --rule-faint: #e0ddd4;
+  --accent: #d6301c;
+
+  --font: 'Helvetica Neue', 'Neue Haas Grotesk', Helvetica, Inter, Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+input {
+  font: inherit;
+  font-variant-numeric: inherit;
+  color: inherit;
+}
+
+/* Hover is a flat fill, no transition. Pressed inverts. */
+.hit:hover {
+  background: var(--rule-faint);
+}
+
+.hit:active {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.inverted.hit:hover {
+  opacity: 0.88;
+  background: var(--ink);
+}
+
+.accent-cell.hit:hover {
+  opacity: 0.88;
+  background: var(--accent);
+}
+
+:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: 1px;
+}
+
+/* Layout ------------------------------------------------------------- */
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--paper);
+}
+
+.app-body {
+  display: grid;
+  grid-template-columns: 208px 1fr 299px;
+  flex: 1;
+  min-height: 0;
+}
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--rule);
+  overflow: hidden;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--rule);
+  overflow-y: auto;
+}
+
+.viewport {
+  position: relative;
+  /* Children are absolutely positioned, so the box needs its own size. */
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.viewport canvas {
+  display: block;
+}
+
+/* Rows ---------------------------------------------------------------- */
+
+.section-header {
+  padding: 7px 14px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--ink-label);
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 14px;
+  font-size: 12px;
+}
+
+.row-label {
+  color: var(--ink-label);
+  white-space: nowrap;
+}
+
+.row-end {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.control-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 7px 14px;
+  font-size: 12px;
+}
+
+.control-row.on {
+  font-weight: 700;
+}
+
+.status-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.spacer {
+  flex: 1;
+}
+
+/* Squares: the only control shapes in the design. */
+.square-on {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  background: var(--ink);
+}
+
+.square-off {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border: 1px solid var(--line-soft);
+}
+
+.square-outline-ink {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border: 1px solid var(--ink);
+}
+
+.checkbox-on {
+  width: 11px;
+  height: 11px;
+  flex: none;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--paper);
+}
+
+.checkbox-off {
+  width: 11px;
+  height: 11px;
+  flex: none;
+  border: 1px solid var(--ink);
+}
+
+/* Numeric fields ------------------------------------------------------ */
+
+.field-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 14px;
+  font-size: 12px;
+}
+
+.field-group {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.field-box {
+  min-width: 74px;
+  padding: 3px 6px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  text-align: right;
+  font-size: 12px;
+}
+
+.field-unit {
+  width: 56px;
+  flex: none;
+  font-size: 10.5px;
+  color: var(--ink-label);
+  white-space: nowrap;
+}
+
+/* Inverted blocks ----------------------------------------------------- */
+
+.inverted {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.accent-cell {
+  background: var(--accent);
+  color: var(--paper);
+}
+
+.panel-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 14px;
+  border-bottom: 1px solid var(--ink);
+  font-size: 10px;
+}
+
+.panel-title-name {
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.panel-title-fig {
+  letter-spacing: 0.08em;
+}
+
+/* Two-column readout -------------------------------------------------- */
+
+.readout {
+  display: flex;
+  border-bottom: 1px solid var(--rule);
+}
+
+.readout-col {
+  flex: 1;
+  padding: 8px 14px;
+}
+
+.readout-col + .readout-col {
+  border-left: 1px solid var(--rule);
+}
+
+.readout-head {
+  margin-bottom: 5px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--ink-label);
+}
+
+.readout-values {
+  font-size: 11.5px;
+  line-height: 1.6;
+  white-space: pre;
+}
+
+/* Status bar ---------------------------------------------------------- */
+
+.statusbar {
+  display: flex;
+  align-items: stretch;
+  height: 29px;
+  flex: none;
+  border-top: 1px solid var(--rule);
+  font-size: 11px;
+}
+
+.status-cell {
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  color: var(--ink-label);
+}
+
+.status-cell.divide-right {
+  border-right: 1px solid var(--rule);
+}
+
+.status-cell.divide-left {
+  border-left: 1px solid var(--rule);
+}
+
+.status-cell.warn {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* Overlay ------------------------------------------------------------- */
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.caption {
+  position: absolute;
+  font-size: 11px;
+  line-height: 1.5;
+  background: var(--paper);
+  padding: 4px 6px;
+}
+
+.caption b {
+  font-weight: 700;
+}
+
+.caption.selected {
+  color: var(--accent);
+}
+
+.hint-box {
+  position: absolute;
+  padding: 7px 10px;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* Swatches ------------------------------------------------------------ */
+
+.swatch {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  cursor: pointer;
+}
+
+.swatch.selected {
+  outline: 1px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Mobile -------------------------------------------------------------- */
+
+@media (max-width: 760px) {
+  .app-body {
+    display: flex;
+    flex-direction: column;
+  }
+}
